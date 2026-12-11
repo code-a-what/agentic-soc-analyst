@@ -23,8 +23,9 @@ Copy the https URL it prints.
 Open any email -> verdict card. New inbox mail gets labels SOC/Safe, SOC/Caution, SOC/Phishing.
 If Google rejects the 1-minute trigger, change `everyMinutes(1)` to `everyHours(1)`.
 
-## 4. SMS (Twilio)
-Create a Twilio number, set "A message comes in" webhook to `https://<tunnel>/sms` (POST). Text it a suspicious message and you get the verdict back, and it appears in the console. Forward suspicious texts from your phone to that number. (Apps cannot read your phone's native SMS inbox without an Android app.)
+## 4. Scope
+Live detection currently works on **email (Gmail)** only.
+Live SMS detection is future scope.
 
 ## 5. Optional
 - `ANTHROPIC_API_KEY` in `.env` -> Claude writes the explanation instead of the template.
