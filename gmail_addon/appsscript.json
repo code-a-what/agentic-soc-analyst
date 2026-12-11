@@ -1,0 +1,29 @@
+{
+  "timeZone": "Asia/Kolkata",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.addons.execute",
+    "https://www.googleapis.com/auth/gmail.addons.current.message.readonly",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.modify",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "urlFetchWhitelist": ["https://YOUR-PUBLIC-URL/"],
+  "addOns": {
+    "common": {
+      "name": "SOC Analyst",
+      "logoUrl": "https://www.gstatic.com/images/icons/material/system/1x/security_black_48dp.png",
+      "layoutProperties": { "primaryColor": "#3F51B5", "secondaryColor": "#6C8CFF" },
+      "homepageTrigger": { "runFunction": "onHomepage" }
+    },
+    "gmail": {
+      "contextualTriggers": [
+        { "unconditional": {}, "onTriggerFunction": "onMessage" }
+      ]
+    }
+  }
+}

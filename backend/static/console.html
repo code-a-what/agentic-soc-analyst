@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOC Live Console</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#171f31;--line:#232d44;--tx:#e6ebf5;--mut:#8b97b3;
+--ok:#2ecc8f;--warn:#f5b53d;--bad:#ff5468;--acc:#6c8cff}
+@media (prefers-color-scheme: light){:root{--bg:#f3f5fa;--panel:#fff;--panel2:#f6f8fc;--line:#dfe4ef;--tx:#151a28;--mut:#66718d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--acc),#a06bff);display:grid;place-items:center;font-weight:700;color:#fff}
+h1{font-size:16px;margin:0}.sub{color:var(--mut);font-size:12px}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:p 1.8s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px transparent}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 20px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{font-size:26px;display:block}.stat span{color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(340px,1.1fr);gap:12px;padding:12px 20px 20px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+#feed{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 250px);overflow:auto}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);
+border-radius:12px;background:var(--panel2);cursor:pointer;transition:.15s}
+.row:hover,.row.sel{border-color:var(--acc)}.row.new{animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.ring{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px}
+.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m{color:var(--mut);font-size:12px}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600}
+.allow{--c:var(--ok)}.warn_user{--c:var(--warn)}.quarantine{--c:var(--bad)}
+.badge,.ring{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.ring{border:2px solid var(--c)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:99px;font-size:12px;background:var(--panel2);border:1px solid var(--line)}
+.chip.neg{color:var(--ok)}.chip.pos{color:var(--bad)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0 14px}.bar i{display:block;height:100%}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.node{padding:3px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-family:ui-monospace,monospace}
+button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+textarea,input{width:100%;font:inherit;color:var(--tx);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mut)}
+@media(max-width:850px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><div class="logo">S</div><div><h1>Agentic SOC Analyst</h1><div class="sub">Triage → Investigation → Response · live on your inbox &amp; SMS</div></div>
+<div class="live"><span class="dot" id="dot"></span><span id="conn">connecting…</span></div></header>
+<section class="stats">
+<div class="card stat"><b id="s_n">0</b><span>Messages scanned</span></div>
+<div class="card stat"><b id="s_f" style="color:var(--warn)">0</b><span>Flagged</span></div>
+<div class="card stat"><b id="s_h" style="color:var(--bad)">0</b><span>High risk</span></div>
+<div class="card stat"><b id="s_b">0</b><span>Your feedback labels</span></div></section>
+<main>
+<div class="card"><h2>Live threat feed</h2><div id="feed"><div class="empty">Waiting for messages…<br>Open an email in Gmail with the add-on, text your Twilio number, or use the tester →</div></div></div>
+<div>
+<div class="card" id="detail"><h2>Analysis</h2><div class="empty">Select a message</div></div>
+<div class="card" style="margin-top:12px"><h2>Try a message</h2>
+<input id="t_from" placeholder="Sender e.g. PayPal Support &lt;help@paypal-verify.top&gt;">
+<textarea id="t_body" rows="3" placeholder="Paste email/SMS text…"></textarea>
+<button class="p" onclick="tryIt()">Analyze</button>
+<button onclick="retune()">Retune from feedback</button> <span class="m" id="tmsg"></span></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lab={allow:'SAFE',warn_user:'CAUTION',quarantine:'DANGER'};
+let sel=null;
+const KEY=localStorage.getItem('soc_key')||'';
+const H=(extra={})=>Object.assign({'X-API-Key':KEY},extra);
+async function F(u,o={}){o.headers=H(o.headers||{});const r=await fetch(u,o);
+ if(r.status===401){const k=prompt('API key (SOC_API_KEY from your .env):');if(k){localStorage.setItem('soc_key',k);location.reload()}}return r}
+function row(m,isNew){
+ const d=document.createElement('div');d.className='row '+m.action+(isNew?' new':'');d.dataset.id=m.id;
+ d.innerHTML=`<div class="ring ${m.action}">${Math.round(m.score*100)}</div><div><div class="t"><b>${esc(m.subject||m.sender||'(no subject)')}</b></div>
+ <div class="m t">${m.channel==='sms'?'💬':'✉️'} ${esc(m.sender)} · ${new Date(m.ts*1000).toLocaleTimeString()}</div></div>
+ <span class="badge ${m.action}">${lab[m.action]}</span>`;
+ d.onclick=()=>show(m.id);return d}
+async function load(){
+ const r=await (await F('/api/recent')).json();const f=$('feed');f.innerHTML='';
+ r.items.forEach(m=>f.appendChild(row(m)));if(!r.items.length)f.innerHTML='<div class="empty">Waiting for messages…</div>';stats(r.stats)}
+function stats(s){$('s_n').textContent=s.n;$('s_f').textContent=s.flagged;$('s_h').textContent=s.high;$('s_b').textContent=s.fb}
+async function show(id){
+ sel=id;document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel',r.dataset.id==id));
+ const r=await (await F('/api/message/'+id)).json();const t=r.triage,a=r.response,i=r.investigation;
+ const col=a.recommended_action==='allow'?'var(--ok)':a.recommended_action==='warn_user'?'var(--warn)':'var(--bad)';
+ $('detail').innerHTML=`<h2>Analysis</h2>
+ <div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:20px">${Math.round(t.risk_score*100)}% risk</b>
+ <div class="m">${esc(t.risk_level)} · action: ${esc(a.recommended_action)} · explained by ${esc(a.explained_by)}</div></div>
+ <span class="badge ${a.recommended_action}" style="font-size:13px">${lab[a.recommended_action]}</span></div>
+ <div class="bar"><i style="width:${t.risk_score*100}%;background:${col}"></i></div>
+ <p>${esc(a.explanation)}</p>
+ <h2>Triage signals</h2>${t.top_reasons.map(x=>`<span class="chip ${x.weight<0?'neg':'pos'}">${esc(x.text)} (${x.weight>0?'+':''}${x.weight})</span>`).join('')||'<span class="m">none</span>'}
+ ${i?`<h2 style="margin-top:14px">Investigation</h2><div class="m">Blast radius: <b style="color:var(--tx)">${i.blast_radius}</b> related entities · campaign: <b style="color:var(--tx)">${i.campaign_suspected?'suspected':'no'}</b></div>
+ ${i.chain.length?`<div class="chain" style="margin-top:8px">${i.chain.map(n=>`<span class="node">${esc(n)}</span>`).join('→')}</div>`:''}
+ ${i.similar_incidents.map(s=>`<div class="m" style="margin-top:6px">≈ ${s.similarity} · ${esc(s.source)}: “${esc(s.text)}…”</div>`).join('')}`:''}
+ <div style="margin-top:14px"><span class="m">Was this right?</span> <button onclick="fb(${id},'phish')">It’s phishing</button> <button onclick="fb(${id},'safe')">It’s safe</button></div>
+ <details><summary>Raw features</summary><pre class="m" style="white-space:pre-wrap">${esc(JSON.stringify(r.features,null,1))}</pre></details>`}
+async function fb(id,v){await F('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,verdict:v})});load();$('tmsg').textContent='Feedback saved'}
+async function retune(){const r=await (await F('/retune',{method:'POST'})).json();$('tmsg').textContent=r.ok?`Accuracy ${r.accuracy_before} → ${r.accuracy_after} on ${r.n} labels`:r.reason}
+async function tryIt(){$('tmsg').textContent='Analyzing…';
+ const r=await F('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender:$('t_from').value,body:$('t_body').value,channel:'email'})});
+ if(!r.ok){$('tmsg').textContent='Error '+r.status+' (set API key / see README)';return}
+ const j=await r.json();$('tmsg').textContent='';show(j.id)}
+function connect(){const es=new EventSource('/events?key='+encodeURIComponent(KEY));
+ es.onopen=()=>{$('dot').classList.add('on');$('conn').textContent='live'};
+ es.onerror=()=>{$('dot').classList.remove('on');$('conn').textContent='reconnecting…'};
+ es.onmessage=e=>{const m=JSON.parse(e.data);const f=$('feed');const em=f.querySelector('.empty');if(em)em.remove();
+  f.prepend(row(m,true));load()}}
+load();connect();
+</script></body></html>

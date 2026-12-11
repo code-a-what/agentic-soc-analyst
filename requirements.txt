@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+pydantic
+httpx
+python-dotenv
+python-multipart
+scikit-learn
+langgraph
+pytest
+torch
+pandas
+matplotlib
